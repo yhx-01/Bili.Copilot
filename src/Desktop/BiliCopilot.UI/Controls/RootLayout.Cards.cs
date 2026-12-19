@@ -61,11 +61,11 @@ public sealed partial class RootLayout
     private void NewBrowse(object sender, RoutedEventArgs e) => Add(new());
     private void Resume(object sender, RoutedEventArgs e) => Activate(_active);
 
-    private void CloseTabs(IEnumerable<SessionTab> targets)
+    private void CloseTabs(SessionTab[] targets)
     {
         Capture();
         var index = Tabs.IndexOf(_active);
-        foreach (var item in targets.ToArray())
+        foreach (var item in targets)
         {
             if (!Tabs.Remove(item)) continue;
             item.Playing = false;
@@ -218,8 +218,8 @@ public sealed partial class RootLayout
         Menu(t.IsPinned ? "取消置顶" : "置顶", Pin);
         if (video) Menu("静音/取消静音", Mute);
         Menu("复制", Copy);
-        Menu("关闭其他未置顶", () => CloseTabs(Tabs.Where(x => x != t && !x.IsPinned)));
-        Menu("关闭下方", () => CloseTabs(Tabs.Skip(Tabs.IndexOf(t) + 1).Where(x => !x.IsPinned)));
+        Menu("关闭其他未置顶", () => CloseTabs(Tabs.Where(x => x != t && !x.IsPinned).ToArray()));
+        Menu("关闭下方", () => CloseTabs(Tabs.Skip(Tabs.IndexOf(t) + 1).Where(x => !x.IsPinned).ToArray()));
         Menu("关闭", () => CloseTabs([t]));
         grid.ContextFlyout = menu;
         grid.PointerEntered += (_, _) =>

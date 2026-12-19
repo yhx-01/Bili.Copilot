@@ -8,10 +8,8 @@ using BiliCopilot.UI.Pages.Overlay;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using Microsoft.UI.Windowing;
-using Richasy.WinUIKernel.Share.ViewModels;
 using Richasy.BiliKernel.Models.Article;
 using Richasy.MpvKernel.Core.Enums;
-using Richasy.WinUIKernel.Share.Base;
 using VirtualKey = Windows.System.VirtualKey;
 using WinUIEx;
 

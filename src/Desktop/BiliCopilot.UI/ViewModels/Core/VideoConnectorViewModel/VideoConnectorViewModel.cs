@@ -136,7 +136,7 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
         try
         {
             _view = await service.GetVideoPageDetailAsync(_snapshot.Video.Identifier);
-            _part = FindInitialPart(_snapshot.PreferPart?.Identifier.Id);
+            _part = FindInitialPart(_snapshot.PreferPart?.Identifier.Id ?? _snapshot.TabPartId);
             UpdateProperties();
             InitializeView(_view);
             _comments?.Initialize(_view.Information.Identifier.Id, Richasy.BiliKernel.Models.CommentTargetType.Video, Richasy.BiliKernel.Models.CommentSortType.Hot);

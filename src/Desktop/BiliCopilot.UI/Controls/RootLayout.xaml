@@ -15,6 +15,12 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
+        <Style x:Key="TabContainer" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
         <DataTemplate x:Key="AppNavItemTemplate" x:DataType="viewmodels:AppNavigationItemViewModel">
             <base:AppNavigationViewItem
                 Content="{x:Bind Title}"
@@ -45,6 +51,10 @@
             </base:AppTitleBar.IconElement>
 
             <base:AppTitleBar.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Uid="ToggleVerticalTabs" Click="ToggleTabs" Style="{StaticResource SubtleButtonStyle}">
+                        <FontIcon Glyph="&#xE8A0;" FontSize="16" />
+                    </Button>
                 <StackPanel
                     Margin="8,0,0,0"
                     VerticalAlignment="Center"
@@ -69,6 +79,7 @@
                         Symbol="History"
                         ToolTipService.ToolTip="{ext:Locale Name=ViewHistory}" />
                 </StackPanel>
+            </StackPanel>
             </base:AppTitleBar.Header>
 
             <components:AppSearchBox
@@ -97,9 +108,49 @@
             SelectionFollowsFocus="Disabled"
             Style="{StaticResource MainNavigationViewStyle}">
             <Grid x:Name="MainGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid x:Name="Rail" Width="256" Padding="4,6" RowSpacing="4"
+                      BorderThickness="0,0,1,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel x:Name="Tools" Spacing="4">
+                        <TextBlock x:Uid="VerticalTabs" Margin="8,4" FontWeight="SemiBold" />
+                        <TextBox x:Name="Filter" x:Uid="FilterTabs" TextChanged="FilterChanged" />
+                        <Grid>
+                            <TextBlock x:Uid="PauseOnSwitch" Margin="6,0" VerticalAlignment="Center" FontSize="12" />
+                            <ToggleSwitch x:Name="AutoPause" MinWidth="0" HorizontalAlignment="Right"
+                                          OffContent="" OnContent="" Toggled="PauseChanged" />
+                        </Grid>
+                    </StackPanel>
+                    <ListView x:Name="FixedTabs" ItemContainerStyle="{StaticResource TabContainer}" Grid.Row="1" SelectionMode="None" MaxHeight="220"
+                              CanDragItems="True" CanReorderItems="True" AllowDrop="True" DragItemsCompleted="Reordered" />
+                    <ListView x:Name="OtherTabs" ItemContainerStyle="{StaticResource TabContainer}" Grid.Row="2" SelectionMode="None"
+                              CanDragItems="True" CanReorderItems="True" AllowDrop="True" DragItemsCompleted="Reordered" />
+                    <Button Grid.Row="3" HorizontalAlignment="Stretch" Click="NewBrowse" x:Uid="NewBrowseTab">
+                        <FontIcon Glyph="&#xE710;" FontSize="14" />
+                    </Button>
+                </Grid>
+                <Grid x:Name="Workspace" Grid.Column="1">
+                <Grid x:Name="BrowserPages">
                 <Grid Visibility="{x:Bind _appViewModel.IsInitialLoading, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}">
                     <local:MainFrame x:Name="MainFrame" Visibility="{x:Bind ViewModel.IsOverlayOpen, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
                     <local:OverlayFrame x:Name="OverlayFrame" Visibility="{x:Bind ViewModel.IsOverlayOpen, Mode=OneWay}" />
+                </Grid>
+                </Grid>
+                    <Grid x:Name="Standby" Visibility="Collapsed" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" MaxWidth="480">
+                            <Image x:Name="Poster" Height="240" Stretch="Uniform" />
+                            <TextBlock x:Name="ResumeTitle" TextWrapping="Wrap" HorizontalAlignment="Center" />
+                            <Button x:Uid="ResumeTab" Click="Resume" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
                 </Grid>
             </Grid>
         </NavigationView>

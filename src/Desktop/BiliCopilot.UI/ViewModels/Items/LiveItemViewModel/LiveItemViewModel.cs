@@ -52,6 +52,12 @@ public sealed partial class LiveItemViewModel : ViewModelBase<LiveInformation>
     [RelayCommand]
     private async Task PlayAsync()
     {
+        if (this.Get<AppViewModel>().TabHost is { } tabs)
+        {
+            tabs.OpenLive(Data.Identifier.Id, Title, Cover?.ToString());
+            return;
+        }
+
         await Launcher.LaunchUriAsync(new Uri(GetWebUrl()));
     }
 

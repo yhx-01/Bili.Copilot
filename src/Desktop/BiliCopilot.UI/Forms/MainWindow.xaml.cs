@@ -90,7 +90,8 @@ public sealed partial class MainWindow : WindowBase, ITipWindow
     {
         var appVM = this.Get<AppViewModel>();
         var windows = appVM.Windows;
-        var hasPlayer = appVM.Players.Count > 0;
+        RootLayout.FlushTabs();
+        var hasPlayer = appVM.Players.Any(p => !p.IsTabPlayer);
         if (hasPlayer)
         {
             e.Handled = true;
@@ -108,7 +109,7 @@ public sealed partial class MainWindow : WindowBase, ITipWindow
             }
         }
 
-        foreach (var player in appVM.Players)
+        foreach (var player in appVM.Players.ToArray())
         {
             player.Close();
         }
@@ -123,6 +124,7 @@ public sealed partial class MainWindow : WindowBase, ITipWindow
 
     private void OnWindowKeyUp(InputKeyboardSource sender, KeyEventArgs args)
     {
+        if (RootLayout.TabKey(args.VirtualKey)) return;
         if (args.VirtualKey == Windows.System.VirtualKey.F && AppToolkit.IsOnlyCtrlPressed())
         {
             RootLayout.TryFocusSearchBox();

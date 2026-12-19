@@ -9,6 +9,7 @@ using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
 using BiliCopilot.UI.ViewModels.View;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Richasy.WinUIKernel.Share.Base;
 using Richasy.WinUIKernel.Share.Toolkits;
 using Richasy.WinUIKernel.Share.ViewModels;
 using System.Collections.ObjectModel;
@@ -61,6 +62,7 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
             throw new InvalidOperationException("导航框架未初始化.");
         }
 
+        this.Get<AppViewModel>().TabHost?.RecordPage(pageType, parameter, false);
         ActiveMainWindow();
         var lastSelectedPage = SettingsToolkit.ReadLocalSetting(SettingNames.LastSelectedFeaturePage, string.Empty);
         if (IsOverlayOpen)
@@ -117,6 +119,7 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
         }
 
         ActiveMainWindow();
+        this.Get<AppViewModel>().TabHost?.RecordPage(pageType, parameter, true);
         _overFrame.NavigateTo(pageType, parameter);
         IsOverlayOpen = true;
         CheckSubPageStatus();
@@ -145,6 +148,7 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
         if (_overFrame is not null && _overFrame.GetCurrentContent() is SearchPage page)
         {
             IsOverlayOpen = true;
+            this.Get<AppViewModel>().TabHost?.RecordPage(typeof(SearchPage), keyword, true);
             page.ViewModel.SearchCommand.Execute(keyword);
             return;
         }

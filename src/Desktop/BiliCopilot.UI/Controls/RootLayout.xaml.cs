@@ -42,6 +42,8 @@ public sealed partial class RootLayout : RootLayoutBase
             NavView.SelectedItem = selectedItem;
             selectedItem.NavigateCommand.Execute(default);
         }
+
+        InitializeTabs();
     }
 
     private void OnNavViewItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)

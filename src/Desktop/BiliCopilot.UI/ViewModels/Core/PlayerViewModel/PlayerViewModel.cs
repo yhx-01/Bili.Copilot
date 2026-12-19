@@ -80,6 +80,12 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         this.Get<AppViewModel>().Players.Remove(this);
     }
 
+    internal SessionTab? CurrentTab { get; set; }
+    internal bool IsTabPlayer => CurrentTab != null;
+    internal bool PauseWhenReady { get; set; }
+    internal double? PendingSeek { get; set; }
+    internal MediaSnapshot? CurrentMedia => _snapshot;
+
     [RelayCommand]
     internal async Task InitializeAsync(MediaSnapshot snapshot)
     {
@@ -101,7 +107,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         Danmaku.ClearAll();
         Chapters.Clear();
         IsChapterVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsChapterVisible, true);
-        UseIntegrationOperation = SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true)
+        UseIntegrationOperation = !IsTabPlayer && SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true)
             && SettingsToolkit.ReadLocalSetting(SettingNames.UseIntegrationWhenSinglePlayWindow, true);
         BackwardTip = string.Format(ResourceToolkit.GetLocalizedString(StringNames.BackwardTemplate), SettingsToolkit.ReadLocalSetting(SettingNames.StepBackwardSecond, 10d));
         ForwardTip = string.Format(ResourceToolkit.GetLocalizedString(StringNames.ForwardTemplate), SettingsToolkit.ReadLocalSetting(SettingNames.StepForwardSecond, 30d));
@@ -255,7 +261,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
     {
         if (Window?.IsDisposed != false)
         {
-            Window = new PlayerWindow();
+            Window = new PlayerWindow(IsTabPlayer ? this.Get<AppViewModel>().Windows.OfType<MainWindow>().First().AppWindow : null);
             Window.SetActiveAction(isActive => queue.TryEnqueue(DispatcherQueuePriority.Low, () => IsWindowDeactivated = !isActive));
             Window.GetWindow().Destroying += OnWindowDestroying;
             Window.SizeChanged += OnWindowSizeChanged;
@@ -266,11 +272,11 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             keyboardSource.KeyUp += OnWindowKeyUp;
         }
 
-        var hideMainWindowOnPlay = SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true);
+        var hideMainWindowOnPlay = !IsTabPlayer && SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true);
 
         if (!Window.GetWindow().IsVisible)
         {
-            Window!.Show(Player == null && !hideMainWindowOnPlay);
+            Window!.Show(!IsTabPlayer && Player == null && !hideMainWindowOnPlay);
         }
 
         var isFirstLoad = !_uiElementSetted;

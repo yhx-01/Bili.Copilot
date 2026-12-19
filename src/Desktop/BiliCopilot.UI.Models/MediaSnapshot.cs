@@ -65,6 +65,8 @@ public sealed class MediaSnapshot
     /// </summary>
     public double? StartPosition { get; set; }
 
+    public string? TabPartId { get; set; }
+
     /// <summary>
     /// 偏好的分P.
     /// </summary>

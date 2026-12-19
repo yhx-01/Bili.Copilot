@@ -21,7 +21,26 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
     /// <summary>
     /// Initializes a new instance of the <see cref="VideoCardControl"/> class.
     /// </summary>
-    public VideoCardControl() => DefaultStyleKey = typeof(VideoCardControl);
+    public VideoCardControl()
+    {
+        DefaultStyleKey = typeof(VideoCardControl);
+        AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsMiddleButtonPressed)
+            {
+                OpenBackground();
+                e.Handled = true;
+            }
+        }), true);
+    }
+
+    private void OpenBackground()
+    {
+        if (ViewModel != null)
+        {
+            this.Get<ViewModels.Core.AppViewModel>().TabHost?.OpenVideo(new Models.MediaSnapshot(ViewModel.Data), true);
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnApplyTemplate()
@@ -165,6 +184,9 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
     private void CreateContextFlyout()
     {
         var menuFlyout = new MenuFlyout() { ShouldConstrainToRootBounds = false };
+        var background = new MenuFlyoutItem { Text = "在后台新标签打开" };
+        background.Click += (_, _) => OpenBackground();
+        menuFlyout.Items.Add(background);
         menuFlyout.Items.Add(CreatePrivatePlayItem());
         if (ViewModel.Style != VideoCardStyle.Moment && ViewModel.IsUserValid)
         {
@@ -204,7 +226,7 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
 
         foreach (var item in flyout.Items.OfType<MenuFlyoutItem>())
         {
-            switch (item.Tag.ToString())
+            switch (item.Tag?.ToString())
             {
                 case nameof(ViewModel.PlayInPrivateCommand):
                     item.Command = ViewModel.PlayInPrivateCommand;

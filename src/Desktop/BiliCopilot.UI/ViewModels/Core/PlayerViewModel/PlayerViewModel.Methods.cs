@@ -442,7 +442,7 @@ public sealed partial class PlayerViewModel
     private async void OnWindowDestroying(AppWindow sender, object args)
     {
         var appVM = this.Get<AppViewModel>();
-        var hideMainWindowOnPlay = SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true);
+        var hideMainWindowOnPlay = !IsTabPlayer && SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true);
         if (hideMainWindowOnPlay && !UseIntegrationOperation)
         {
             ShowMainWindow();
@@ -587,6 +587,19 @@ public sealed partial class PlayerViewModel
             ReloadFontsCommand.Execute(default);
             var subtitleFontSize = SettingsToolkit.ReadLocalSetting(SettingNames.SubtitleFontSize, 32d);
             ChangeSubtitleFontSizeCommand.Execute(Math.Max(1, subtitleFontSize));
+            if (CurrentTab is { } tab)
+            {
+                var seek = PendingSeek;
+                PendingSeek = null;
+                IsMute = tab.IsMuted;
+                await Client!.SetMuteAsync(IsMute);
+                await Client.SetSpeedAsync(tab.PlaybackRate);
+                if (seek is > 0 && seek < Player.Duration)
+                {
+                    await Client.SetCurrentPositionAsync(seek.Value);
+                }
+            }
+
             if (_continuePosition > 0)
             {
                 await Client!.SetCurrentPositionAsync(_continuePosition!.Value);
@@ -597,8 +610,12 @@ public sealed partial class PlayerViewModel
             await Client!.SendKeyPressAsync("ESC");
             IsStatsOverlayShown = false;
 
-            // Make sure playing.
-            if (Player.PlaybackState != MpvPlayerState.Playing)
+            // Switching away during a load must not start hidden playback.
+            if (PauseWhenReady)
+            {
+                await Client.PauseAsync();
+            }
+            else if (Player.PlaybackState != MpvPlayerState.Playing)
             {
                 await Client!.ResumeAsync();
             }
@@ -712,6 +729,7 @@ public sealed partial class PlayerViewModel
 
     private async void OnWindowKeyUp(InputKeyboardSource sender, KeyEventArgs args)
     {
+        if (IsTabPlayer && this.Get<AppViewModel>().TabHost?.TabKey(args.VirtualKey) == true) return;
         if (IsPopupVisible || IsExtraPanelVisible)
         {
             return;

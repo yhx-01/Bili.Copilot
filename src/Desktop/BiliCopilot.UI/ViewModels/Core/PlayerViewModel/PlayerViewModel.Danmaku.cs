@@ -15,7 +15,7 @@ public sealed partial class PlayerViewModel
     private async Task InitializeDanmakuAsync()
     {
         SettingsToolkit.DeleteLocalSetting(Models.Constants.SettingNames.IsDanmakuEnabled);
-        IsDanmakuEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsDanmakuEnabled, true);
+        IsDanmakuEnabled = CurrentTab?.IsDanmakuEnabled ?? SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsDanmakuEnabled, true);
         IsDanmakuControlVisible = IsDanmakuEnabled;
         if (!IsDanmakuEnabled)
         {

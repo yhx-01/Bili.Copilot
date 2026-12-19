@@ -132,9 +132,19 @@ public sealed partial class AppViewModel : ViewModelBase
         }
     }
 
+    internal Controls.RootLayout? TabHost { get; set; }
+
+    internal string TabAccount => _tokenResolver.GetToken()?.UserId.ToString() is { Length: > 0 } id ? id : "guest";
+
     [RelayCommand]
     private async Task OpenPlayerAsync(MediaSnapshot snapshot)
     {
+        if (!snapshot.IsPrivate && TabHost is { } host)
+        {
+            host.OpenVideo(snapshot);
+            return;
+        }
+
         var playerVM = this.Get<PlayerViewModel>();
         this.Get<AppViewModel>().Players.Add(playerVM);
         await playerVM.InitializeAsync(snapshot);

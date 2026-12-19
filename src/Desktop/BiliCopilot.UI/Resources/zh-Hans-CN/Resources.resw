@@ -3186,4 +3186,10 @@
   <data name="MaxBackCacheSize" xml:space="preserve">
     <value>最大后向缓冲大小（MB）</value>
   </data>
+  <data name="ToggleVerticalTabs.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>展开/折叠垂直标签页 (Ctrl + \)</value></data>
+  <data name="VerticalTabs.Text" xml:space="preserve"><value>视频标签页</value></data>
+  <data name="FilterTabs.PlaceholderText" xml:space="preserve"><value>筛选标签</value></data>
+  <data name="PauseOnSwitch.Text" xml:space="preserve"><value>切页自动暂停其他视频</value></data>
+  <data name="NewBrowseTab.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>新建浏览标签</value></data>
+  <data name="ResumeTab.Content" xml:space="preserve"><value>▶ 继续播放</value></data>
 </root>

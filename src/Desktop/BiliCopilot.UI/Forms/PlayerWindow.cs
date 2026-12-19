@@ -28,9 +28,12 @@ public sealed partial class PlayerWindow : IAsyncDisposable
     private bool _isPresenterChanging;
     private Action<bool> _activeChangedAction;
 
-    public PlayerWindow()
+    private readonly bool _docked;
+
+    public PlayerWindow(AppWindow? owner = null)
     {
-        _rootWindow = AppWindow.Create();
+        _docked = owner != null;
+        _rootWindow = owner is null ? AppWindow.Create() : AppWindow.Create(OverlappedPresenter.Create(), owner.Id);
         _rootWindow.AssociateWithDispatcherQueue(DispatcherQueue.GetForCurrentThread());
         _rootWindow.Destroying += OnWindowDestroying;
 
@@ -355,6 +358,7 @@ public sealed partial class PlayerWindow : IAsyncDisposable
 
     private void ResetWindowMinSize()
     {
+        if (_docked) return;
         if (_rootWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped)
         {
             var scale = XamlRoot?.RasterizationScale ?? 1d;
@@ -476,6 +480,7 @@ public sealed partial class PlayerWindow : IAsyncDisposable
 
     private void SaveCurrentWindowStats()
     {
+        if (_docked) return;
         var isMaximized = PInvoke.IsZoomed(new HWND(Handle));
         SettingsToolkit.WriteLocalSetting(SettingNames.IsPlayerWindowMaximized, (bool)isMaximized);
 

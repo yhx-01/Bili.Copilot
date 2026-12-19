@@ -36,6 +36,7 @@ public sealed partial class RootLayout
     private bool _routing;
     private bool _ready;
     private bool _immersive;
+    private Task _release = Task.CompletedTask;
     private long _checkpoint;
     private int _generation;
 
@@ -72,6 +73,7 @@ public sealed partial class RootLayout
         if (_mpv.Window?.IsClosed == true)
         {
             t.Playing = false;
+            _release = _mpv.Released;
             _mpv = null;
             Rail.Visibility = Visibility.Visible;
             if (_active == t) Preview(t);
@@ -137,7 +139,7 @@ public sealed partial class RootLayout
         Add(new SessionTab
         {
             TabKind = TabKind.Player, Route = "MPV", Source = source, MediaSnapshot = media,
-            Title = string.IsNullOrWhiteSpace(id?.Title) ? id?.Id ?? "视频" : id.Title,
+            Title = id?.Title is { Length: > 0 } title ? title : id?.Id ?? "视频",
             Subtitle = source.Video?.Publisher?.User?.Name ?? (source.Video == null ? "番剧" : "视频"),
             CoverUrl = id?.Cover?.Uri?.ToString(), PositionSeconds = source.StartPosition ?? 0,
             Duration = source.Video?.Duration ?? 0,
@@ -158,7 +160,7 @@ public sealed partial class RootLayout
     internal void RecordPage(Type type, object? parameter, bool overlay)
     {
         if (_routing || !_ready) return;
-        var article = parameter as ArticleIdentifier;
+        var article = parameter as ArticleIdentifier?;
         var known = _routes.Contains(type);
         var t = !overlay && _active.TabKind == TabKind.Browse ? _active : new SessionTab();
         if (!known)
@@ -264,8 +266,10 @@ public sealed partial class RootLayout
             if (generation != _generation) return;
             if (_mpv?.CurrentTab is { } removed && !Tabs.Contains(removed))
             {
-                _mpv.Close();
+                var closing = _mpv;
+                _release = closing.Released;
                 _mpv = null;
+                closing.Close();
             }
 
             if (t.TabKind != TabKind.Player) return;
@@ -284,6 +288,8 @@ public sealed partial class RootLayout
 
             if (_mpv == null)
             {
+                await _release;
+                if (generation != _generation) return;
                 _mpv = this.Get<PlayerViewModel>();
                 _appViewModel.Players.Add(_mpv);
             }

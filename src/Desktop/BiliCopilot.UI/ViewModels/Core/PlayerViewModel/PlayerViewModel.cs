@@ -78,7 +78,11 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         }
 
         this.Get<AppViewModel>().Players.Remove(this);
+        _released.TrySetResult();
     }
+
+    private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal Task Released => _released.Task;
 
     internal SessionTab? CurrentTab { get; set; }
     internal bool IsTabPlayer => CurrentTab != null;

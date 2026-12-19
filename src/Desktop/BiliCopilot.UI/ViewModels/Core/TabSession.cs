@@ -51,6 +51,7 @@ internal sealed class PersistedTabsSession
 {
     public List<SessionTab> Tabs { get; set; } = [];
     public Guid ActiveTabId { get; set; }
+    public double SidebarWidth { get; set; } = 256;
     public bool IsSidebarExpanded { get; set; } = true;
     public bool AutoPauseOnSwitch { get; set; } = true;
 }

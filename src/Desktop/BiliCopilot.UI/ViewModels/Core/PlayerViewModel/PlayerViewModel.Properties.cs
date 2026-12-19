@@ -74,7 +74,14 @@ public sealed partial class PlayerViewModel
     public partial bool IsBlackBackgroundVisible { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFloatingControls))]
     public partial bool IsControlsVisible { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFloatingControls))]
+    public partial bool IsDocked { get; set; }
+
+    public bool ShowFloatingControls => !IsDocked && IsControlsVisible;
 
     [ObservableProperty]
     public partial bool IsTouchControlsVisible { get; set; }

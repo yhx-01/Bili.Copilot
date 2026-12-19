@@ -48,7 +48,11 @@ public sealed partial class RootLayout
         _appViewModel.TabHost = this;
         _ready = true;
         _main.AppWindow.Changed += (_, _) => Dock();
-        Workspace.SizeChanged += (_, _) => Dock();
+        MainGrid.SizeChanged += (_, _) => ApplyRailWidth();
+        Workspace.SizeChanged += (_, _) => ArrangeWatchPage();
+        VideoSurface.SizeChanged += (_, _) => Dock();
+        VideoColumn.SizeChanged += (_, _) => ArrangeControls();
+        _seekTimer.Tick += CommitSeek;
         _clock.Tick += (_, _) =>
         {
             Capture();
@@ -73,6 +77,7 @@ public sealed partial class RootLayout
             t.Playing = false;
             _release = _mpv.Released;
             _mpv = null;
+            LeaveWatchPage();
             Rail.Visibility = Visibility.Visible;
             if (_active == t) Preview(t);
             RefreshCard(t);
@@ -207,6 +212,7 @@ public sealed partial class RootLayout
         if (!Tabs.Contains(t)) return;
         var generation = ++_generation;
         Capture();
+        if (_active != t || restore) LeaveWatchPage();
         _active = t;
         Session.ActiveTabId = t.Id;
         if (_live != null)
@@ -293,6 +299,7 @@ public sealed partial class RootLayout
             }
 
             var player = _mpv;
+            EnterWatchPage(player);
             player.PauseWhenReady = false;
             if (player.CurrentTab == t && !player.IsConnecting && player.Client != null && player.Player?.IsPlaybackInitialized == true)
             {
@@ -318,6 +325,7 @@ public sealed partial class RootLayout
             if (generation == _generation && t.TabKind == TabKind.Player)
             {
                 _mpv?.Window?.GetWindow().Hide();
+                LeaveWatchPage();
                 Preview(t);
                 ResumeTitle.Text = ex.Message;
             }
@@ -331,8 +339,8 @@ public sealed partial class RootLayout
         {
             if (_immersive)
             {
-                Rail.Visibility = Visibility.Visible;
                 _immersive = false;
+                ApplyRailWidth();
             }
 
             return;
@@ -343,21 +351,24 @@ public sealed partial class RootLayout
         if (_immersive != full)
         {
             _immersive = full;
-            Rail.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
+            ApplyRailWidth();
         }
 
+        _mpv.IsDocked = !full && window.Presenter.Kind == AppWindowPresenterKind.Overlapped;
+        if (_mpv.CurrentTab == _active && WatchPage.Visibility == Visibility.Visible) UpdateWatchPage(_mpv);
+
         if (_main.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized }) return;
-        if (full || !window.IsVisible || _mpv.CurrentTab != _active || Workspace.ActualWidth < 1
+        if (full || !window.IsVisible || _mpv.CurrentTab != _active || VideoSurface.ActualWidth < 1 || VideoSurface.ActualHeight < 1 || WatchPage.Visibility != Visibility.Visible
             || window.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Restored } presenter) return;
         if (presenter.HasBorder || presenter.HasTitleBar) presenter.SetBorderAndTitleBar(false, false);
         if (presenter.IsResizable) presenter.IsResizable = false;
         var origin = new System.Drawing.Point();
         if (!PInvoke.ClientToScreen(new(_main.GetWindowHandle()), ref origin)) return;
-        var point = Workspace.TransformToVisual(null).TransformPoint(default);
+        var point = VideoSurface.TransformToVisual(null).TransformPoint(default);
         var scale = XamlRoot.RasterizationScale;
         var rect = new Windows.Graphics.RectInt32(origin.X + (int)Math.Round(point.X * scale),
-            origin.Y + (int)Math.Round(point.Y * scale), (int)Math.Round(Workspace.ActualWidth * scale),
-            (int)Math.Round(Workspace.ActualHeight * scale));
+            origin.Y + (int)Math.Round(point.Y * scale), (int)Math.Round(VideoSurface.ActualWidth * scale),
+            (int)Math.Round(VideoSurface.ActualHeight * scale));
         if (window.Position.X != rect.X || window.Position.Y != rect.Y || window.Size.Width != rect.Width || window.Size.Height != rect.Height)
             window.MoveAndResize(rect);
     }
@@ -365,7 +376,8 @@ public sealed partial class RootLayout
     internal bool TabKey(VirtualKey key)
     {
         if (!_ready) return false;
-        if ((int)key == 0xDC && AppToolkit.IsOnlyCtrlPressed()) ToggleTabs(this, null!);
+        if (key == VirtualKey.Escape && _theater && !_immersive) ToggleTheater(this, null!);
+        else if ((int)key == 0xDC && AppToolkit.IsOnlyCtrlPressed()) ToggleTabs(this, null!);
         else if (key == VirtualKey.T && AppToolkit.IsCtrlPressed() && AppToolkit.IsShiftPressed())
         {
             if (_closed.TryPop(out var tab)) Add(tab);

@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:animations="using:CommunityToolkit.WinUI.Animations"
     xmlns:base="using:Richasy.WinUIKernel.Share.Base"
+    xmlns:danmaku="using:BiliCopilot.UI.Controls.Danmaku"
     xmlns:components="using:BiliCopilot.UI.Controls.Components"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
@@ -15,6 +16,12 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
+        <Style x:Key="WatchButton" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="18" />
+        </Style>
         <Style x:Key="TabContainer" TargetType="ListViewItem">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0" />
@@ -137,7 +144,118 @@
                         <FontIcon Glyph="&#xE710;" FontSize="14" />
                     </Button>
                 </Grid>
+                <Border x:Name="RailGrip" Width="8" HorizontalAlignment="Right" Background="Transparent"
+                        ToolTipService.ToolTip="拖动调整标签栏宽度，双击恢复默认"
+                        PointerEntered="EnterGrip" PointerExited="LeaveGrip" PointerPressed="StartSizing"
+                        PointerMoved="SizeRail" PointerReleased="FinishSizing" PointerCaptureLost="FinishSizing"
+                        DoubleTapped="ResetWidth" />
                 <Grid x:Name="Workspace" Grid.Column="1">
+                    <Grid x:Name="WatchPage" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid x:Name="VideoColumn" Background="Black" RequestedTheme="Dark">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid x:Name="WatchHeader" Height="56" Padding="16,0,12,0" Background="#292724"
+                                  BorderThickness="0,0,0,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="WatchTitle" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                    <Button x:Name="WatchShare" Style="{StaticResource WatchButton}" ToolTipService.ToolTip="分享">
+                                        <FontIcon FontSize="16" Glyph="&#xE72D;" />
+                                    </Button>
+                                    <Button Click="ToggleDetails" Style="{StaticResource WatchButton}" ToolTipService.ToolTip="显示或收起详情">
+                                        <FontIcon FontSize="16" Glyph="&#xE8A0;" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Grid.Row="1" x:Name="VideoSurface" />
+                            <Grid Grid.Row="2" x:Name="WatchBar" Padding="12,0,12,14" MaxWidth="820">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="36" />
+                                    <RowDefinition Height="40" />
+                                </Grid.RowDefinitions>
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Elapsed" FontSize="12" VerticalAlignment="Center" />
+                                    <Slider x:Name="Timeline" Grid.Column="1" Minimum="0" StepFrequency="0.5"
+                                            IsThumbToolTipEnabled="False" ValueChanged="Scrub" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="LengthLabel" Grid.Column="2" FontSize="12" VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid Grid.Row="1" ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <Button x:Name="WatchPlay" Style="{StaticResource WatchButton}" ToolTipService.ToolTip="播放或暂停">
+                                            <FontIcon x:Name="PlayIcon" Glyph="&#xE768;" FontSize="16" />
+                                        </Button>
+                                        <Button x:Name="WatchNext" Style="{StaticResource WatchButton}" ToolTipService.ToolTip="下一个">
+                                            <FontIcon Glyph="&#xE893;" FontSize="15" />
+                                        </Button>
+                                        <ToggleButton x:Name="BulletToggle" Content="弹" CornerRadius="20" Width="36" Height="36"
+                                                      Padding="0" Click="ToggleBullets" ToolTipService.ToolTip="弹幕开关" />
+                                        <Button x:Name="BulletOptions" Style="{StaticResource WatchButton}" ToolTipService.ToolTip="弹幕设置">
+                                            <FontIcon Glyph="&#xE713;" FontSize="14" />
+                                            <Button.Flyout>
+                                                <Flyout ShouldConstrainToRootBounds="False">
+                                                    <danmaku:DanmakuDisplayOptions x:Name="BulletSettings" />
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+                                    <TextBox Grid.Column="1" x:Name="BulletInput" PlaceholderText="发个友善的弹幕见证当下"
+                                             MaxLength="100" KeyDown="SendBullet" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                                        <Button x:Name="WatchQuality" Content="HD" Style="{StaticResource WatchButton}" Click="ShowQuality" ToolTipService.ToolTip="清晰度" />
+                                        <Button x:Name="WatchVolume" Style="{StaticResource WatchButton}" ToolTipService.ToolTip="音量">
+                                            <FontIcon x:Name="VolumeIcon" Glyph="&#xE767;" FontSize="16" />
+                                            <Button.Flyout>
+                                                <Flyout ShouldConstrainToRootBounds="False">
+                                                    <StackPanel Width="164" Spacing="6">
+                                                        <Slider x:Name="VolumeSlider" ValueChanged="AdjustVolume" />
+                                                        <Button x:Name="MuteButton" Content="静音 / 取消静音" HorizontalAlignment="Stretch" />
+                                                    </StackPanel>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                        <Button x:Name="WatchRate" Padding="6,0" Style="{StaticResource SubtleButtonStyle}" Click="ShowRates" ToolTipService.ToolTip="播放速度" />
+                                        <Button x:Name="WatchPip" Style="{StaticResource WatchButton}" ToolTipService.ToolTip="画中画">
+                                            <FontIcon Glyph="&#xEE49;" FontSize="16" />
+                                        </Button>
+                                        <Button x:Name="WatchTheater" Style="{StaticResource WatchButton}" Click="ToggleTheater" ToolTipService.ToolTip="全窗口播放或退出 (Esc)">
+                                            <FontIcon Glyph="&#xE739;" FontSize="15" />
+                                        </Button>
+                                        <Button x:Name="WatchFull" Style="{StaticResource WatchButton}" ToolTipService.ToolTip="全屏">
+                                            <FontIcon Glyph="&#xE740;" FontSize="16" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Grid>
+                        <Border x:Name="Details" Grid.Column="1" Width="361" BorderThickness="1,0,0,0"
+                                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                    </Grid>
                 <Grid x:Name="BrowserPages">
                 <Grid Visibility="{x:Bind _appViewModel.IsInitialLoading, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}">
                     <local:MainFrame x:Name="MainFrame" Visibility="{x:Bind ViewModel.IsOverlayOpen, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />

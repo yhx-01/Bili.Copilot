@@ -96,7 +96,7 @@ public sealed partial class RootLayout
     private void RenderTabs()
     {
         var wide = Session.IsSidebarExpanded;
-        Rail.Width = wide ? 256 : 56;
+        ApplyRailWidth();
         Tools.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
         FixedTabs.ItemsSource ??= _fixed;
         OtherTabs.ItemsSource ??= _others;
@@ -117,7 +117,7 @@ public sealed partial class RootLayout
         var blue = new SolidColorBrush(Microsoft.UI.Colors.DeepSkyBlue);
         var grid = new Grid
         {
-            Width = wide ? 228 : 44, Height = wide ? 54 : 40, Tag = t, CornerRadius = new(6),
+            Width = wide ? Rail.Width - 28 : 44, Height = wide ? 54 : 40, Tag = t, CornerRadius = new(6),
             Background = new SolidColorBrush(Windows.UI.Color.FromArgb(t == _active ? (byte)32 : (byte)0, 128, 160, 192)),
         };
         if (t == _active)

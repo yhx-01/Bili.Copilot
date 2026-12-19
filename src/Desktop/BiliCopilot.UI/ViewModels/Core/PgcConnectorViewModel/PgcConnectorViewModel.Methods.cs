@@ -89,7 +89,8 @@ public sealed partial class PgcConnectorViewModel
         sections.Add(_comments);
 
         Sections = sections;
-        SelectSection(Sections[0]);
+        var episodes = Sections.OfType<PgcPlayerEpisodeSectionDetailViewModel>().FirstOrDefault();
+        SelectSection(Parent.IsTabPlayer && episodes != null ? episodes : Sections[0]);
         SectionInitialized?.Invoke(this, EventArgs.Empty);
     }
 

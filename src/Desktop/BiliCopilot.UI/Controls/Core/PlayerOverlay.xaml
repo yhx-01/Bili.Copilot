@@ -115,7 +115,7 @@
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Bottom"
                     ViewModel="{x:Bind ViewModel, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.IsControlsVisible, Mode=OneWay}">
+                    Visibility="{x:Bind ViewModel.ShowFloatingControls, Mode=OneWay}">
                     <local:OverlayTransportControls.LeftElement>
                         <ContentControl
                             HorizontalAlignment="Stretch"
@@ -354,7 +354,7 @@
                     Visibility="{x:Bind ViewModel.IsBottomProgressBarVisible, Mode=OneWay}"
                     Value="{x:Bind ViewModel.Player.Position, Mode=OneWay}" />
             </Grid>
-            <Grid Height="60" Visibility="{x:Bind ViewModel.IsControlsVisible, Mode=OneWay}">
+            <Grid Height="60" Visibility="{x:Bind ViewModel.ShowFloatingControls, Mode=OneWay}">
                 <Grid.Background>
                     <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
                         <LinearGradientBrush.GradientStops>

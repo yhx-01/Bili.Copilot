@@ -77,6 +77,7 @@ internal sealed class TabStore
             {
                 var data = JsonSerializer.Deserialize(File.ReadAllBytes(_path), GlobalSerializeContext.Default.PersistedTabsSession);
                 if (data?.Tabs is { Count: > 0 } tabs && tabs.All(t => t != null && t.Id != Guid.Empty
+                    && (t.TabKind != TabKind.Article || !string.IsNullOrWhiteSpace(t.Parameter))
                     && t.Title != null && t.Subtitle != null && t.Route != null && Enum.IsDefined(t.TabKind)
                     && t.Duration is >= 0 and < 100000000 && t.PositionSeconds is >= 0 and < 100000000
                     && t.PlaybackRate is >= 0.1 and <= 10

@@ -89,6 +89,16 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
     [RelayCommand]
     internal async Task InitializeAsync(MediaSnapshot snapshot)
     {
+        // A connector carries playlist, part and episode state. Never share it across tabs.
+        if (IsTabPlayer && !ReferenceEquals(_snapshot, snapshot) && Connector != null)
+        {
+            Connector.PlaylistInitialized -= OnConnectorPlaylistInitialized;
+            Connector.NewMediaRequest -= OnConnectorNewMediaRequest;
+            Connector.RequestOpenExtraPanel -= OnRequestOpenExtraPanel;
+            Connector.PropertiesUpdated -= OnConnectorPropertiesUpdated;
+            Connector = null;
+        }
+
         _snapshot = snapshot;
         ErrorMessage = default;
         CacheSpeedText = default;

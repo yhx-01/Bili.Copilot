@@ -30,6 +30,13 @@ public sealed partial class VideoPartitionPageViewModel : LayoutPageViewModelBas
     /// <inheritdoc/>
     protected override string GetPageKey() => nameof(VideoPartitionPage);
 
+    internal void RestoreSection(string id)
+    {
+        SettingsToolkit.WriteLocalSetting(SettingNames.VideoPartitionPageLastSelectedPartitionId, id);
+        var match = Partitions.FirstOrDefault(p => p.Data.Id == id);
+        if (match != null) SelectPartition(match);
+    }
+
     [RelayCommand]
     private async Task InitializeAsync()
     {
@@ -77,5 +84,6 @@ public sealed partial class VideoPartitionPageViewModel : LayoutPageViewModelBas
         }
 
         SettingsToolkit.WriteLocalSetting(SettingNames.VideoPartitionPageLastSelectedPartitionId, partition.Data.Id);
+        this.Get<BiliCopilot.UI.ViewModels.Core.AppViewModel>().TabHost?.RecordSection(nameof(VideoPartitionPage), partition.Data.Id);
     }
 }

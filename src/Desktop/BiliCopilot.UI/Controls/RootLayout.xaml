@@ -52,7 +52,7 @@
 
             <base:AppTitleBar.Header>
                 <StackPanel Orientation="Horizontal">
-                    <Button x:Uid="ToggleVerticalTabs" Click="ToggleTabs" Style="{StaticResource SubtleButtonStyle}">
+                    <Button ToolTipService.ToolTip="{ext:Locale Name=ToggleVerticalTabs}" Click="ToggleTabs" Style="{StaticResource SubtleButtonStyle}">
                         <FontIcon Glyph="&#xE8A0;" FontSize="16" />
                     </Button>
                 <StackPanel
@@ -121,10 +121,10 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel x:Name="Tools" Spacing="4">
-                        <TextBlock x:Uid="VerticalTabs" Margin="8,4" FontWeight="SemiBold" />
-                        <TextBox x:Name="Filter" x:Uid="FilterTabs" TextChanged="FilterChanged" />
+                        <TextBlock Text="{ext:Locale Name=VerticalTabs}" Margin="8,4" FontWeight="SemiBold" />
+                        <TextBox x:Name="Filter" PlaceholderText="{ext:Locale Name=FilterTabs}" TextChanged="FilterChanged" />
                         <Grid>
-                            <TextBlock x:Uid="PauseOnSwitch" Margin="6,0" VerticalAlignment="Center" FontSize="12" />
+                            <TextBlock Text="{ext:Locale Name=PauseOnSwitch}" Margin="6,0" VerticalAlignment="Center" FontSize="12" />
                             <ToggleSwitch x:Name="AutoPause" MinWidth="0" HorizontalAlignment="Right"
                                           OffContent="" OnContent="" Toggled="PauseChanged" />
                         </Grid>
@@ -133,7 +133,7 @@
                               CanDragItems="True" CanReorderItems="True" AllowDrop="True" DragItemsCompleted="Reordered" />
                     <ListView x:Name="OtherTabs" ItemContainerStyle="{StaticResource TabContainer}" Grid.Row="2" SelectionMode="None"
                               CanDragItems="True" CanReorderItems="True" AllowDrop="True" DragItemsCompleted="Reordered" />
-                    <Button Grid.Row="3" HorizontalAlignment="Stretch" Click="NewBrowse" x:Uid="NewBrowseTab">
+                    <Button Grid.Row="3" HorizontalAlignment="Stretch" Click="NewBrowse" ToolTipService.ToolTip="{ext:Locale Name=NewBrowseTab}">
                         <FontIcon Glyph="&#xE710;" FontSize="14" />
                     </Button>
                 </Grid>
@@ -148,7 +148,7 @@
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" MaxWidth="480">
                             <Image x:Name="Poster" Height="240" Stretch="Uniform" />
                             <TextBlock x:Name="ResumeTitle" TextWrapping="Wrap" HorizontalAlignment="Center" />
-                            <Button x:Uid="ResumeTab" Click="Resume" HorizontalAlignment="Center" />
+                            <Button Content="{ext:Locale Name=ResumeTab}" Click="Resume" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                 </Grid>

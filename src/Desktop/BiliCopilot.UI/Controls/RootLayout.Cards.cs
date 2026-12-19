@@ -235,6 +235,10 @@ public sealed partial class RootLayout
         };
         grid.Tapped += (_, e) =>
         {
+            for (var child = e.OriginalSource as DependencyObject; child != null && child != grid; child = VisualTreeHelper.GetParent(child))
+            {
+                if (child is Button) return;
+            }
             e.Handled = true;
             Activate(t);
         };

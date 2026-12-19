@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Pages;
+using BiliCopilot.UI.ViewModels.View;
 using BiliCopilot.UI.Pages.Overlay;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
@@ -81,17 +82,23 @@ public sealed partial class RootLayout
 
         if (_mpv.IsConnecting || _mpv.Player is not { IsPlaybackInitialized: true } player || _mpv.PendingSeek != null) return;
         var wasPlaying = t.Playing;
-        var changed = t.IsMuted != _mpv.IsMute || t.IsDanmakuEnabled != _mpv.IsDanmakuEnabled
+        var changed = t.IsMuted != _mpv.IsMute || t.IsDanmakuEnabled != _mpv.Danmaku.IsShowDanmaku
             || Math.Abs(player.PlaybackRate - t.PlaybackRate) > 0.001;
         if (player.Position is >= 0 and < 100000000) t.PositionSeconds = player.Position;
         if (player.Duration is > 0 and < 100000000) t.Duration = player.Duration;
         if (player.PlaybackRate is >= 0.1 and <= 10) t.PlaybackRate = player.PlaybackRate;
-        t.IsDanmakuEnabled = _mpv.IsDanmakuEnabled;
+        t.IsDanmakuEnabled = _mpv.Danmaku.IsShowDanmaku;
         t.IsMuted = _mpv.IsMute;
         t.Playing = player.PlaybackState == MpvPlayerState.Playing;
         if (_mpv.CurrentMedia is { } media)
         {
             t.Source = media;
+            var cover = (_mpv.Connector as VideoConnectorViewModel)?.Cover ?? (_mpv.Connector as PgcConnectorViewModel)?.Cover;
+            if (cover != null && t.CoverUrl != cover.ToString())
+            {
+                t.CoverUrl = cover.ToString();
+                RenderTabs();
+            }
             t.MediaSnapshot!.VideoId = media.Video?.Identifier.Id;
             t.MediaSnapshot.SeasonId = media.Season?.Identifier.Id;
             t.MediaSnapshot.EpisodeId = (_mpv.Connector as PgcConnectorViewModel)?._episode?.Identifier.Id ?? media.Episode?.Identifier.Id;
@@ -141,6 +148,13 @@ public sealed partial class RootLayout
         => Add(new SessionTab { TabKind = TabKind.Player, Route = "Live", MediaSnapshot = new() { LiveId = room },
             Title = title, Subtitle = "直播", CoverUrl = cover });
 
+    internal void RecordSection(string route, string id)
+    {
+        if (!_ready || _active.Route != route || _active.Parameter == id) return;
+        _active.Parameter = id;
+        _store.Save();
+    }
+
     internal void RecordPage(Type type, object? parameter, bool overlay)
     {
         if (_routing || !_ready) return;
@@ -154,6 +168,7 @@ public sealed partial class RootLayout
         }
         else
         {
+            if (!overlay && t.Route == type.Name && t == _active) return;
             t.Route = type.Name;
             t.TabKind = article != null ? TabKind.Article : TabKind.Browse;
             t.Parameter = article?.Id ?? parameter as string;
@@ -222,7 +237,16 @@ public sealed partial class RootLayout
                     ViewModel.NavigateToOver(route, new ArticleIdentifier(t.Parameter, t.Title, default, default));
                 else if (route.Namespace == typeof(SearchPage).Namespace)
                     ViewModel.NavigateToOver(route, t.Parameter);
-                else ViewModel.NavigateTo(route, t.Parameter);
+                else
+                {
+                    ViewModel.NavigateTo(route);
+                    if (t.Parameter is { Length: > 0 } section)
+                    {
+                        if (route == typeof(PopularPage)) this.Get<PopularPageViewModel>().RestoreSection(section);
+                        if (route == typeof(VideoPartitionPage)) this.Get<VideoPartitionPageViewModel>().RestoreSection(section);
+                        if (route == typeof(ArticlePartitionPage)) this.Get<ArticlePartitionPageViewModel>().RestoreSection(section);
+                    }
+                }
             }
             catch (Exception)
             {
@@ -266,7 +290,7 @@ public sealed partial class RootLayout
 
             var player = _mpv;
             player.PauseWhenReady = false;
-            if (player.CurrentTab == t && player.Client != null && player.Player?.IsPlaybackInitialized == true)
+            if (player.CurrentTab == t && !player.IsConnecting && player.Client != null && player.Player?.IsPlaybackInitialized == true)
             {
                 player.Window!.GetWindow().Show();
                 Dock();
@@ -299,7 +323,16 @@ public sealed partial class RootLayout
 
     private void Dock()
     {
-        if (!_ready || _mpv?.Window is not { IsClosed: false } host || XamlRoot == null) return;
+        if (!_ready || _mpv?.Window is not { IsClosed: false } host || XamlRoot == null)
+        {
+            if (_immersive)
+            {
+                Rail.Visibility = Visibility.Visible;
+                _immersive = false;
+            }
+
+            return;
+        }
         var window = host.GetWindow();
         var full = window.IsVisible && (window.Presenter.Kind == AppWindowPresenterKind.FullScreen
             || window.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized });
@@ -309,10 +342,11 @@ public sealed partial class RootLayout
             Rail.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        if (_main.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized }) return;
         if (full || !window.IsVisible || _mpv.CurrentTab != _active || Workspace.ActualWidth < 1
             || window.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Restored } presenter) return;
         if (presenter.HasBorder || presenter.HasTitleBar) presenter.SetBorderAndTitleBar(false, false);
-        presenter.IsResizable = false;
+        if (presenter.IsResizable) presenter.IsResizable = false;
         var origin = new System.Drawing.Point();
         if (!PInvoke.ClientToScreen(new(_main.GetWindowHandle()), ref origin)) return;
         var point = Workspace.TransformToVisual(null).TransformPoint(default);

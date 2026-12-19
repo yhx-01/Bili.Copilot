@@ -33,6 +33,13 @@ public sealed partial class ArticlePartitionPageViewModel : LayoutPageViewModelB
     protected override string GetPageKey()
         => nameof(ArticlePartitionPage);
 
+    internal void RestoreSection(string id)
+    {
+        SettingsToolkit.WriteLocalSetting(SettingNames.ArticlePartitionPageLastSelectedPartitionId, id);
+        var match = Partitions.FirstOrDefault(p => p.Data.Id == id);
+        if (match != null) SelectPartition(match);
+    }
+
     [RelayCommand]
     private async Task InitializeAsync()
     {
@@ -84,5 +91,6 @@ public sealed partial class ArticlePartitionPageViewModel : LayoutPageViewModelB
         }
 
         SettingsToolkit.WriteLocalSetting(SettingNames.ArticlePartitionPageLastSelectedPartitionId, partition.Data.Id);
+        this.Get<BiliCopilot.UI.ViewModels.Core.AppViewModel>().TabHost?.RecordSection(nameof(ArticlePartitionPage), partition.Data.Id);
     }
 }

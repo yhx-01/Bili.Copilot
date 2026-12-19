@@ -32,6 +32,18 @@ public sealed partial class PopularPageViewModel : LayoutPageViewModelBase
     /// <inheritdoc/>
     protected override string GetPageKey() => nameof(PopularPage);
 
+    internal void RestoreSection(string id)
+    {
+        SettingsToolkit.WriteLocalSetting(SettingNames.PopularPageLastSelectedSectionId, id);
+        var match = Sections.FirstOrDefault(s => s switch
+        {
+            PopularSectionItemViewModel item => item.Type.ToString() == id,
+            PopularRankPartitionViewModel partition => partition.Data.Id == id,
+            _ => false,
+        });
+        if (match != null) SelectSection(match);
+    }
+
     [RelayCommand]
     private async Task InitializeAsync()
     {
@@ -92,6 +104,7 @@ public sealed partial class PopularPageViewModel : LayoutPageViewModelBase
             _ => string.Empty
         };
         SettingsToolkit.WriteLocalSetting(SettingNames.PopularPageLastSelectedSectionId, sectionId);
+        this.Get<BiliCopilot.UI.ViewModels.Core.AppViewModel>().TabHost?.RecordSection(nameof(PopularPage), sectionId);
 
         this.Get<DispatcherQueue>().TryEnqueue(DispatcherQueuePriority.Low, async () =>
         {

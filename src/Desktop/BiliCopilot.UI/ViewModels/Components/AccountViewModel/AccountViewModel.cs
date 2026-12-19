@@ -74,6 +74,7 @@ public sealed partial class AccountViewModel : ViewModelBase
             }
             else
             {
+                this.Get<AppViewModel>().TabHost?.FlushTabs();
                 App.Current.Exit();
             }
         }
@@ -106,6 +107,7 @@ public sealed partial class AccountViewModel : ViewModelBase
     [RelayCommand]
     private async Task SignOutAsync()
     {
+        this.Get<AppViewModel>().TabHost?.FlushTabs();
         await this.Get<IAuthenticationService>().SignOutAsync().ConfigureAwait(false);
         MyProfile = null;
         this.Get<AppViewModel>().RestartCommand.Execute(default);

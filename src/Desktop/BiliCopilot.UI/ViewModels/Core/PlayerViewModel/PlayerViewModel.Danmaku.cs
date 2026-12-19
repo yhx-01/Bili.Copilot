@@ -15,13 +15,14 @@ public sealed partial class PlayerViewModel
     private async Task InitializeDanmakuAsync()
     {
         SettingsToolkit.DeleteLocalSetting(Models.Constants.SettingNames.IsDanmakuEnabled);
-        IsDanmakuEnabled = CurrentTab?.IsDanmakuEnabled ?? SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsDanmakuEnabled, true);
+        IsDanmakuEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsDanmakuEnabled, true);
         IsDanmakuControlVisible = IsDanmakuEnabled;
         if (!IsDanmakuEnabled)
         {
             return;
         }
 
+        var source = _snapshot;
         IsDanmakuLoading = true;
         // 使用限流器，最多同时请求 6 个分段弹幕.
         var semaphore = new SemaphoreSlim(6, 6);
@@ -63,14 +64,17 @@ public sealed partial class PlayerViewModel
                 await Task.WhenAll(tasks);
             }
 
+            if (!ReferenceEquals(source, _snapshot)) return;
             Danmaku.DanmakuCountText = danmakus.Count > 0
                 ? string.Format(ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.DanmakuCountTemplate), danmakus.Count.ToString("N0"))
                 : ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.DanmakuEmpty);
             Danmaku.Initialize(danmakus);
+            if (CurrentTab != null) Danmaku.IsShowDanmaku = CurrentTab.IsDanmakuEnabled;
             IsDanmakuLoading = false;
         }
         catch (Exception ex)
         {
+            if (!ReferenceEquals(source, _snapshot)) return;
             logger.LogError(ex, "Failed to initialize danmaku.");
             IsDanmakuLoading = false;
             IsDanmakuControlVisible = false;

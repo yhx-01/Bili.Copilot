@@ -110,6 +110,7 @@ public partial class App : Application
 
     private void ExitApp()
     {
+        this.Get<AppViewModel>().TabHost?.FlushTabs();
         TrayIcon?.Dispose();
         TrayIcon = null;
         _notificationManager?.Unregister();

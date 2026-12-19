@@ -592,6 +592,7 @@ public sealed partial class PlayerViewModel
                 var seek = PendingSeek;
                 PendingSeek = null;
                 IsMute = tab.IsMuted;
+                Danmaku.IsShowDanmaku = tab.IsDanmakuEnabled;
                 await Client!.SetMuteAsync(IsMute);
                 await Client.SetSpeedAsync(tab.PlaybackRate);
                 if (seek is > 0 && seek < Player.Duration)
